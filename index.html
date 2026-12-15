@@ -128,13 +128,15 @@
           <button id="pdf-zoom-in" class="pdf-ctrl-btn" aria-label="放大" data-i18n-aria="zoomIn">+</button>
           <button id="pdf-fit" class="pdf-ctrl-btn" title="整页 / 适合宽度" data-i18n-title="fitToggle">⤢</button>
         </div>
+        <button id="modal-details-btn" class="pdf-ctrl-btn modal-details-btn" aria-expanded="false" aria-controls="modal-footer" title="详情" data-i18n-title="details" data-i18n-aria="details" aria-label="详情">ⓘ</button>
         <button id="modal-close" class="modal-close-btn" aria-label="关闭" data-i18n-aria="close">✕</button>
       </div>
+      <div id="modal-sheet-backdrop" class="modal-sheet-backdrop"></div>
       <div class="modal-viewer">
         <div id="pdf-pages" class="pdf-pages" aria-label="乐谱预览" data-i18n-aria="scorePreview"></div>
         <div id="no-pdf-msg" class="no-pdf-msg" style="display:none" data-i18n="noPdf">此诗歌暂无乐谱文件。</div>
       </div>
-      <div class="modal-footer">
+      <div id="modal-footer" class="modal-footer">
         <div class="modal-meta">
           <div id="modal-tags" class="modal-tags"></div>
           <p id="modal-notes" class="modal-notes"></p>
@@ -143,6 +145,7 @@
         <div class="modal-actions">
           <button id="modal-favorite-btn" class="btn-favorite-toggle">☆ 收藏</button>
           <button id="modal-setlist-btn" class="btn-setlist-toggle">加入选曲</button>
+          <a id="open-btn" href="#" class="btn-setlist-toggle btn-open-tab" target="_blank" rel="noopener" data-i18n="openInTab">在新标签页打开</a>
           <a id="download-btn" href="#" class="btn-download" download data-i18n="downloadScore">下载乐谱</a>
         </div>
       </div>

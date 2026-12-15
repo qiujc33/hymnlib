@@ -71,6 +71,7 @@ const STRINGS = {
     pdfLoading: '乐谱加载中…', pdfError: '乐谱加载失败，请尝试下载。',
     setlistTitle: '诗歌顺序', clear: '清空', setlistEmpty: '尚未选择诗歌', downloadMerged: '下载合并PDF',
     merging: '合并中…', dragToReorder: '拖动排序', remove: '移除',
+    details: '详情', openInTab: '在新标签页打开',
     setlistFile: (date, n) => `诗歌-${date}-${n}首.pdf`,
     langSwitch: 'Switch to English',
   },
@@ -91,6 +92,7 @@ const STRINGS = {
     pdfLoading: 'Loading score…', pdfError: 'Could not load the score. Try downloading it.',
     setlistTitle: 'Setlist', clear: 'Clear', setlistEmpty: 'No songs selected yet', downloadMerged: 'Download merged PDF',
     merging: 'Merging…', dragToReorder: 'Drag to reorder', remove: 'Remove',
+    details: 'Details', openInTab: 'Open in new tab',
     setlistFile: (date, n) => `hymns-${date}-${n}.pdf`,
     langSwitch: '切换为中文',
   },
@@ -951,7 +953,11 @@ function setupModal() {
   document.getElementById('modal-overlay').addEventListener('click', e => {
     if (e.target === document.getElementById('modal-overlay')) closeModal();
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModal(); closeSetlistPanel(); closeFilterDrawer(); } });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (document.querySelector('.modal').classList.contains('details-open')) { setDetailsOpen(false); return; }
+    closeModal(); closeSetlistPanel(); closeFilterDrawer();
+  });
 
   // Zoom controls
   document.getElementById('pdf-zoom-in').addEventListener('click',  () => changeZoom(0.25));
@@ -965,6 +971,13 @@ function setupModal() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => drawPdf(), 150);
   });
+
+  // Phone bottom sheet (tags / audio / actions). On desktop the footer is always
+  // visible and the button is hidden, so this is inert there.
+  document.getElementById('modal-details-btn').addEventListener('click', () => setDetailsOpen());
+  document.getElementById('modal-sheet-backdrop').addEventListener('click', () => setDetailsOpen(false));
+
+  setupPinchZoom();
 
   // Setlist FAB + panel
   document.getElementById('setlist-fab').addEventListener('click', () => {
@@ -985,6 +998,112 @@ function setupModal() {
   document.getElementById('setlist-panel-close').addEventListener('click', closeSetlistPanel);
   document.getElementById('setlist-download').addEventListener('click', downloadSetlistPDF);
   document.getElementById('setlist-overlay').addEventListener('click', closeSetlistPanel);
+}
+
+function setDetailsOpen(open) {
+  const modal = document.querySelector('.modal');
+  const btn   = document.getElementById('modal-details-btn');
+  const next  = open === undefined ? !modal.classList.contains('details-open') : open;
+  modal.classList.toggle('details-open', next);
+  btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+}
+
+// ---- Touch zoom on the score ----
+// Pinch scales the rendered pages live via their CSS size (cheap), then re-renders
+// crisply at the new zoom when the fingers lift. Double-tap toggles 1x / 2x around
+// the tapped point. Scrolling is left to the browser (touch-action: pan-x pan-y).
+function setupPinchZoom() {
+  const container = document.getElementById('pdf-pages');
+  const pointers = new Map();
+  let pinch = null;          // { startDist, startZoom, scale, cx, cy, startLeft, startTop, startScrollH }
+  let lastTap = { t: 0, x: 0, y: 0 };
+  let pinchEndedAt = 0;      // ignore the second finger's lift as a tap
+
+  const dist = () => {
+    const [a, b] = [...pointers.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  const setLiveScale = scale => {
+    container.querySelectorAll('.pdf-page').forEach(c => {
+      if (!c.dataset.w) { c.dataset.w = c.style.width; c.dataset.h = c.style.height; }
+      c.style.width  = (parseFloat(c.dataset.w) * scale) + 'px';
+      c.style.height = (parseFloat(c.dataset.h) * scale) + 'px';
+    });
+  };
+  const clearLive = () => container.querySelectorAll('.pdf-page').forEach(c => { delete c.dataset.w; delete c.dataset.h; });
+
+  container.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || !currentPdfDoc) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2 && !pdfFitPage) {
+      const [a, b] = [...pointers.values()];
+      const rect = container.getBoundingClientRect();
+      pinch = {
+        startDist: dist(), startZoom: pdfZoom, scale: 1,
+        // pinch midpoint in content coordinates, so zoom stays centred on it
+        cx: (a.x + b.x) / 2 - rect.left + container.scrollLeft,
+        cy: (a.y + b.y) / 2 - rect.top  + container.scrollTop,
+        midX: (a.x + b.x) / 2 - rect.left, midY: (a.y + b.y) / 2 - rect.top,
+      };
+    }
+  });
+  container.addEventListener('pointermove', e => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (!pinch || pointers.size !== 2) return;
+    e.preventDefault();
+    const raw = dist() / pinch.startDist;
+    // clamp so the live preview never exceeds what the renderer allows
+    pinch.scale = Math.min(3 / pinch.startZoom, Math.max(0.5 / pinch.startZoom, raw));
+    setLiveScale(pinch.scale);
+    container.scrollLeft = pinch.cx * pinch.scale - pinch.midX;
+    container.scrollTop  = pinch.cy * pinch.scale - pinch.midY;
+  }, { passive: false });
+  const end = e => {
+    pointers.delete(e.pointerId);
+    if (pinch && pointers.size < 2) {
+      const p = pinch; pinch = null;
+      clearLive();
+      pdfZoom = Math.round(p.startZoom * p.scale * 20) / 20;   // snap to 5% steps
+      updateZoomLabel();
+      // keep the pinch midpoint in place after the crisp re-render
+      drawPdf().then(() => {
+        container.scrollLeft = p.cx * p.scale - p.midX;
+        container.scrollTop  = p.cy * p.scale - p.midY;
+      });
+      lastTap.t = 0;
+      pinchEndedAt = Date.now();
+      return;
+    }
+    if (e.type === 'pointerup' && e.pointerType === 'touch' && pointers.size === 0 && currentPdfDoc
+        && Date.now() - pinchEndedAt > 400) {
+      const now = Date.now();
+      if (now - lastTap.t < 300 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+        lastTap.t = 0;
+        doubleTapZoom(e.clientX, e.clientY);
+      } else {
+        lastTap = { t: now, x: e.clientX, y: e.clientY };
+      }
+    }
+  };
+  container.addEventListener('pointerup', end);
+  container.addEventListener('pointercancel', end);
+
+  function doubleTapZoom(clientX, clientY) {
+    const rect = container.getBoundingClientRect();
+    const px = clientX - rect.left + container.scrollLeft;
+    const py = clientY - rect.top  + container.scrollTop;
+    const from = pdfZoom;
+    const to   = pdfFitPage || pdfZoom > 1.05 ? 1 : 2;
+    pdfFitPage = false;
+    pdfZoom = to;
+    updateZoomLabel();
+    const ratio = to / from;
+    drawPdf().then(() => {
+      container.scrollLeft = px * ratio - (clientX - rect.left);
+      container.scrollTop  = py * ratio - (clientY - rect.top);
+    });
+  }
 }
 
 function closeSetlistPanel() {
@@ -1021,7 +1140,9 @@ function openModal(song) {
   const pages    = document.getElementById('pdf-pages');
   const noPdfMsg = document.getElementById('no-pdf-msg');
   const dlBtn    = document.getElementById('download-btn');
+  const openBtn  = document.getElementById('open-btn');
   const controls = document.getElementById('pdf-controls');
+  setDetailsOpen(false);
 
   history.pushState({}, '', `?song=${encodeURIComponent(song.title)}`);
   document.getElementById('modal-overlay').style.display = 'flex';
@@ -1032,6 +1153,8 @@ function openModal(song) {
     noPdfMsg.style.display = 'none';
     dlBtn.href = song.downloadUrl;
     dlBtn.style.display = 'inline-block';
+    openBtn.href = song.downloadUrl;
+    openBtn.style.display = 'inline-block';
     controls.style.display = 'flex';
     renderPdf(song.downloadUrl);   // overlay is visible now, so width is measurable
   } else {
@@ -1039,6 +1162,7 @@ function openModal(song) {
     pages.style.display = 'none';
     noPdfMsg.style.display = 'flex';
     dlBtn.style.display = 'none';
+    openBtn.style.display = 'none';
     controls.style.display = 'none';
     currentPdfDoc = null;
   }
