@@ -164,6 +164,9 @@ function applyLanguage() {
 async function init() {
   setupTheme();
   setupLanguage();
+  // Before the fetch: on phones the drawer must start collapsed, or it covers the
+  // page until the song list arrives and then visibly slides away.
+  setupFilterDrawer();
   if (!CONFIG.SHEET_CSV_URL) { showState('setup'); return; }
   try {
     allSongs = await fetchSongs();
@@ -180,7 +183,6 @@ async function init() {
     setupModal();
     setupTagReference();
     setupViewToggle();
-    setupFilterDrawer();
     handleDirectLink();
   } catch (e) {
     console.error('Failed to load songs:', e);
@@ -827,7 +829,12 @@ function renderSetlistPanel() {
     `;
     // Reorder via Pointer Events (works with touch on iOS/iPadOS, where the
     // HTML5 drag-and-drop API never fires) as well as mouse and pen.
-    item.querySelector('.drag-handle').addEventListener('pointerdown', e => startDrag(e, item, i));
+    const handle = item.querySelector('.drag-handle');
+    handle.addEventListener('pointerdown', e => startDrag(e, item, i));
+    // iOS Safari: pointerdown's preventDefault doesn't cancel the native long-press
+    // (text selection / callout) or page scroll; a non-passive touchstart does.
+    handle.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+    handle.addEventListener('contextmenu', e => e.preventDefault());
     item.querySelector('.setlist-remove').addEventListener('click', () => {
       setlist.splice(i, 1);
       renderSetlistPanel();
@@ -843,6 +850,7 @@ function startDrag(e, item, srcIndex) {
   e.preventDefault();                 // stop touch-scroll / text-selection stealing the gesture
   dragSrcIndex = srcIndex;
   item.classList.add('dragging');
+  document.body.classList.add('setlist-dragging');
   const handle = e.currentTarget;
   handle.setPointerCapture(e.pointerId);   // keep receiving moves even off the element
 
@@ -864,6 +872,7 @@ function startDrag(e, item, srcIndex) {
     handle.removeEventListener('pointerup', onUp);
     handle.removeEventListener('pointercancel', onUp);
     item.classList.remove('dragging');
+    document.body.classList.remove('setlist-dragging');
     clearDropMarkers();
     if (dragSrcIndex !== null && target !== null) {
       let dest = target;

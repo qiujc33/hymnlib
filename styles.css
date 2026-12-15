@@ -514,14 +514,23 @@ body {
   padding: 0.6rem 0.75rem; border-radius: var(--radius);
   border: 1px solid var(--border); background: var(--bg);
   transition: opacity 0.15s, box-shadow 0.15s;
-  user-select: none;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .setlist-item:hover    { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
 .setlist-item.dragging { opacity: 0.4; }
 /* Insertion indicator: a thick primary line on the edge where the song will drop */
 .setlist-item.drop-before { box-shadow: inset 0 3px 0 0 var(--primary); }
 .setlist-item.drop-after  { box-shadow: inset 0 -3px 0 0 var(--primary); }
-.drag-handle     { color: var(--text-muted); font-size: 1rem; cursor: grab; flex-shrink: 0; touch-action: none; padding: 0.2rem; margin: -0.2rem; }
+.drag-handle     {
+  color: var(--text-muted); font-size: 1rem; cursor: grab; flex-shrink: 0; padding: 0.2rem; margin: -0.2rem;
+  /* Touch: the handle owns the gesture. touch-action stops scrolling, the select /
+     callout rules stop iOS Safari from highlighting text or showing the copy menu
+     on a long press, which is what used to happen instead of a drag. */
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.drag-handle:active { cursor: grabbing; }
+/* While a drag is in progress nothing on the page should become selectable. */
+body.setlist-dragging, body.setlist-dragging * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none !important; }
 .setlist-item-title { flex: 1; font-size: 0.9rem; font-weight: 500; }
 .setlist-remove {
   background: none; border: none; color: var(--text-muted);
@@ -547,11 +556,15 @@ body {
    hard to tap. Enlarge them to a comfortable touch target. */
 @media (pointer: coarse) {
   .modal-close-btn { font-size: 1.5rem; padding: 0.5rem 0.7rem; }
+  /* Bigger thumb target for the drag handle on phones. */
+  .drag-handle { font-size: 1.35rem; padding: 0.55rem 0.7rem; margin: -0.55rem -0.3rem -0.55rem -0.5rem; }
   .pdf-ctrl-btn { width: 2.4rem; height: 2.4rem; }
 }
 
 @media (max-width: 600px) {
-  .site-header { padding: 1.5rem 1rem; }
+  .site-header { padding: 0.75rem 1rem 1.25rem; }
+  /* Narrow screens: the toggles get their own row above the title instead of overlapping it. */
+  .header-controls { position: static; justify-content: flex-end; margin-bottom: 0.5rem; }
   .site-header h1 { font-size: 1.5rem; }
   .main-content { padding: 1rem; }
   .controls-row { align-items: flex-start; flex-wrap: wrap; gap: 0.6rem; }
