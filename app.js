@@ -46,9 +46,124 @@ async function loadPdfLib() {
   return pdfLibPromise;
 }
 
+// ---- Language ----
+// 'zh' | 'en'. Sheet data stays Chinese; EN only changes UI strings, headings and
+// how tags display (via CONFIG.TAGS_EN / CONFIG.CATEGORY_EN). Titles stay Chinese.
+let lang = (() => {
+  try { return localStorage.getItem('lang') === 'en' ? 'en' : 'zh'; } catch (e) { return 'zh'; }
+})();
+
+const STRINGS = {
+  zh: {
+    siteTitle: '敬拜诗歌库', siteSubtitle: '诗歌乐谱资源',
+    filters: '筛选', toggleFilters: '展开或收起筛选', tagReference: '标签参考',
+    tagReferenceDesc: '统一选歌标签的定义与使用范围', closeTagReference: '关闭标签参考',
+    clearFilters: '清除筛选', searchPlaceholder: '搜索诗歌名称（支持拼音，如 yesu / ys）…',
+    quickView: '快速查看', all: '全部', favorites: '收藏', recent: '最近查看',
+    setlist: '选曲', gridView: '卡片视图', listView: '列表视图', pagination: '分页',
+    loading: '正在加载诗歌库…', loadError: '加载失败，请检查网络连接或联系管理员。',
+    noResults: '没有找到符合条件的诗歌', resultsCount: n => `共 ${n} 首`, songCount: n => `${n}首`,
+    colTitle: '标题', colTitleEn: '英文标题', colTags: '标签',
+    favorite: '收藏', unfavorite: '取消收藏', favorited: '已收藏',
+    addToSetlist: '加入选曲', removeFromSetlist: '从选曲移除',
+    zoomOut: '缩小', zoomIn: '放大', fitToggle: '整页 / 适合宽度', fitWidth: '适合宽度', fitPage: '整页',
+    close: '关闭', scorePreview: '乐谱预览', noPdf: '此诗歌暂无乐谱文件。', downloadScore: '下载乐谱',
+    pdfLoading: '乐谱加载中…', pdfError: '乐谱加载失败，请尝试下载。',
+    setlistTitle: '诗歌顺序', clear: '清空', setlistEmpty: '尚未选择诗歌', downloadMerged: '下载合并PDF',
+    merging: '合并中…', dragToReorder: '拖动排序', remove: '移除',
+    setlistFile: (date, n) => `诗歌-${date}-${n}首.pdf`,
+    langSwitch: 'Switch to English',
+  },
+  en: {
+    siteTitle: 'Worship Hymn Library', siteSubtitle: 'Sheet music and audio for worship',
+    filters: 'Filters', toggleFilters: 'Show or hide filters', tagReference: 'Tag Reference',
+    tagReferenceDesc: 'Definitions and scope of the song-selection tags', closeTagReference: 'Close tag reference',
+    clearFilters: 'Clear filters', searchPlaceholder: 'Search titles (pinyin works too, e.g. yesu / ys)…',
+    quickView: 'Quick view', all: 'All', favorites: 'Favorites', recent: 'Recent',
+    setlist: 'Setlist', gridView: 'Card view', listView: 'List view', pagination: 'Pagination',
+    loading: 'Loading the library…', loadError: 'Failed to load. Check your connection or contact the administrator.',
+    noResults: 'No songs match these filters', resultsCount: n => `${n} song${n === 1 ? '' : 's'}`, songCount: n => `${n}`,
+    colTitle: 'Title', colTitleEn: 'English title', colTags: 'Tags',
+    favorite: 'Favorite', unfavorite: 'Unfavorite', favorited: 'Favorited',
+    addToSetlist: 'Add to setlist', removeFromSetlist: 'Remove from setlist',
+    zoomOut: 'Zoom out', zoomIn: 'Zoom in', fitToggle: 'Whole page / fit width', fitWidth: 'Fit width', fitPage: 'Whole page',
+    close: 'Close', scorePreview: 'Score preview', noPdf: 'No score file for this song yet.', downloadScore: 'Download score',
+    pdfLoading: 'Loading score…', pdfError: 'Could not load the score. Try downloading it.',
+    setlistTitle: 'Setlist', clear: 'Clear', setlistEmpty: 'No songs selected yet', downloadMerged: 'Download merged PDF',
+    merging: 'Merging…', dragToReorder: 'Drag to reorder', remove: 'Remove',
+    setlistFile: (date, n) => `hymns-${date}-${n}.pdf`,
+    langSwitch: '切换为中文',
+  },
+};
+
+function t(key, ...args) {
+  const v = (STRINGS[lang] && STRINGS[lang][key]) ?? STRINGS.zh[key] ?? key;
+  return typeof v === 'function' ? v(...args) : v;
+}
+
+// Display name of a sheet tag (Chinese canonical value) in the current language.
+function tagLabel(tag) {
+  if (lang === 'en') { const en = CONFIG.TAGS_EN?.[tag]; if (en) return en[0]; }
+  return tag;
+}
+function tagMeaning(tag, zhMeaning) {
+  if (lang === 'en') { const en = CONFIG.TAGS_EN?.[tag]; if (en && en[1]) return en[1]; }
+  return zhMeaning;
+}
+function categoryLabel(zh) {
+  return lang === 'en' ? (CONFIG.CATEGORY_EN?.[zh] || zh) : zh;
+}
+
+// Apply static strings marked with data-i18n* attributes in index.html.
+function applyStaticStrings() {
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  document.documentElement.dataset.lang = lang;
+  document.title = t('siteTitle');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  const langBtn = document.getElementById('lang-toggle');
+  if (langBtn) {
+    langBtn.setAttribute('aria-checked', lang === 'en' ? 'true' : 'false');
+    langBtn.setAttribute('aria-label', t('langSwitch'));
+    langBtn.title = t('langSwitch');
+  }
+}
+
+function setupLanguage() {
+  applyStaticStrings();
+  document.getElementById('lang-toggle').addEventListener('click', () => {
+    lang = lang === 'en' ? 'zh' : 'en';
+    try { localStorage.setItem('lang', lang); } catch (e) {}
+    applyLanguage();
+  });
+}
+
+// Re-render everything that carries translated text. Filters keep their active state
+// because activeFilters stores the canonical Chinese values, not the display labels.
+function applyLanguage() {
+  applyStaticStrings();
+  if (!allSongs.length) return;
+  renderFilters();
+  renderTagReference();
+  updateLibraryModeButtons();
+  updateSetlistBtn();
+  updateClearButton();
+  renderSongs();
+  renderSetlistPanel();
+  if (currentSong) {
+    document.getElementById('modal-tags').innerHTML = tagPills(currentSong);
+    updateModalSetlistBtn();
+    updateModalFavoriteBtn();
+    updateZoomLabel();
+  }
+}
+
 // ---- Init ----
 async function init() {
   setupTheme();
+  setupLanguage();
   if (!CONFIG.SHEET_CSV_URL) { showState('setup'); return; }
   try {
     allSongs = await fetchSongs();
@@ -56,6 +171,7 @@ async function init() {
     validateTags(allSongs);
     showState('loaded');
     renderFilters();
+    document.getElementById('clear-filters-btn').addEventListener('click', clearFilters);
     setupLibraryModes();
     renderSongs();
     updateSetlistBtn();
@@ -205,22 +321,23 @@ function renderFilters() {
    { id: 'key', label: '调' }]
   .forEach(({ id, label }) => {
     const counts = getTagCounts(id);
-    const tags = [...counts.keys()].sort((a, b) => a.localeCompare(b, 'zh'));
+    const display = id === 'key' ? (v => v) : tagLabel;
+    const tags = [...counts.keys()].sort((a, b) => display(a).localeCompare(display(b), lang === 'en' ? 'en' : 'zh'));
     if (!tags.length) return;
-    activeFilters[id] = new Set();
+    activeFilters[id] = activeFilters[id] || new Set();
     const group = document.createElement('div');
     group.className = 'filter-group';
     const lbl = document.createElement('span');
     lbl.className = 'filter-label';
-    lbl.textContent = label;
+    lbl.textContent = categoryLabel(label);
     const tagsDiv = document.createElement('div');
     tagsDiv.className = 'filter-tags';
     tags.forEach(tag => {
       const btn = document.createElement('button');
-      btn.className = 'tag-btn';
+      btn.className = 'tag-btn' + (activeFilters[id].has(tag) ? ' active' : '');
       btn.dataset.filterCat = id;
       btn.dataset.filterTag = tag;
-      btn.innerHTML = `${esc(tag)} <span class="tag-count">${counts.get(tag)}</span>`;
+      btn.innerHTML = `${esc(display(tag))} <span class="tag-count">${counts.get(tag)}</span>`;
       btn.addEventListener('click', () => toggleFilter(id, tag, btn));
       tagsDiv.appendChild(btn);
     });
@@ -228,7 +345,6 @@ function renderFilters() {
     group.appendChild(tagsDiv);
     container.appendChild(group);
   });
-  document.getElementById('clear-filters-btn').addEventListener('click', clearFilters);
 }
 
 function toggleFilter(cat, tag, btn) {
@@ -316,7 +432,7 @@ function renderSongs() {
   currentPage = Math.min(Math.max(1, currentPage), totalPages);
   const pageItems = filtered.slice((currentPage - 1) * size, currentPage * size);
 
-  document.getElementById('results-count').textContent = `共 ${filtered.length} 首`;
+  document.getElementById('results-count').textContent = t('resultsCount', filtered.length);
   viewMode === 'grid' ? renderGrid(pageItems) : renderList(pageItems);
   renderPagination(totalPages);
 }
@@ -369,11 +485,11 @@ function goToPage(page) {
 
 function tagPills(song) {
   return [
-    ...song.types.map(t => `<span class="song-tag type-tag">${esc(t)}</span>`),
+    ...song.types.map(v => `<span class="song-tag type-tag">${esc(tagLabel(v))}</span>`),
     song.key  ? `<span class="song-tag key-tag">${esc(song.key)}</span>`   : '',
-    ...song.themes.map(t    => `<span class="song-tag">${esc(t)}</span>`),
-    ...song.segments.map(t  => `<span class="song-tag segment-tag">${esc(t)}</span>`),
-    ...song.observances.map(t => `<span class="song-tag observance-tag">${esc(t)}</span>`),
+    ...song.themes.map(v    => `<span class="song-tag">${esc(tagLabel(v))}</span>`),
+    ...song.segments.map(v  => `<span class="song-tag segment-tag">${esc(tagLabel(v))}</span>`),
+    ...song.observances.map(v => `<span class="song-tag observance-tag">${esc(tagLabel(v))}</span>`),
   ].join('');
 }
 
@@ -399,7 +515,7 @@ function renderGrid(filtered) {
   const grid = document.getElementById('song-grid');
   document.getElementById('song-list').style.display = 'none';
   grid.style.display = 'grid';
-  if (!filtered.length) { grid.innerHTML = '<div class="no-results">没有找到符合条件的诗歌</div>'; return; }
+  if (!filtered.length) { grid.innerHTML = `<div class="no-results">${t('noResults')}</div>`; return; }
   grid.innerHTML = '';
   filtered.forEach(song => {
     const card = document.createElement('div');
@@ -412,10 +528,10 @@ function renderGrid(filtered) {
       <a class="song-card-title song-link" href="${songLink(song)}">${esc(song.title)}</a>
       ${song.titleEn ? `<div class="song-card-en">${esc(song.titleEn)}</div>` : ''}
       <div class="song-card-tags">${tagPills(song)}</div>
-      <button class="favorite-btn ${favorite ? 'active' : ''}" aria-label="${favorite ? '取消收藏' : '收藏'} ${esc(song.title)}" title="${favorite ? '取消收藏' : '收藏'}">
+      <button class="favorite-btn ${favorite ? 'active' : ''}" aria-label="${favorite ? t('unfavorite') : t('favorite')} ${esc(song.title)}" title="${favorite ? t('unfavorite') : t('favorite')}">
         ${favorite ? '★' : '☆'}
       </button>
-      <button class="add-setlist-btn ${inSetlist ? 'in-setlist' : ''}" title="${inSetlist ? '从选曲移除' : '加入选曲'}">
+      <button class="add-setlist-btn ${inSetlist ? 'in-setlist' : ''}" title="${inSetlist ? t('removeFromSetlist') : t('addToSetlist')}">
         ${inSetlist ? '−' : '+'}
       </button>
     `;
@@ -441,11 +557,11 @@ function renderList(filtered) {
   document.getElementById('song-grid').style.display = 'none';
   listEl.style.display = 'block';
   const sorted = filtered;   // already pinyin-sorted in renderSongs
-  if (!sorted.length) { listEl.innerHTML = '<div class="no-results">没有找到符合条件的诗歌</div>'; return; }
+  if (!sorted.length) { listEl.innerHTML = `<div class="no-results">${t('noResults')}</div>`; return; }
   listEl.innerHTML = `
     <table class="song-table">
       <thead><tr>
-        <th>标题</th><th>英文标题</th><th>标签</th><th></th>
+        <th>${t('colTitle')}</th><th>${t('colTitleEn')}</th><th>${t('colTags')}</th><th></th>
       </tr></thead>
       <tbody>
         ${sorted.map(song => `
@@ -455,8 +571,8 @@ function renderList(filtered) {
             <td>${tagPills(song)}</td>
             <td>
               <div class="row-actions">
-                <button class="favorite-btn ${favoriteTitles.has(song.title) ? 'active' : ''}" aria-label="${favoriteTitles.has(song.title) ? '取消收藏' : '收藏'} ${esc(song.title)}" title="${favoriteTitles.has(song.title) ? '取消收藏' : '收藏'}">${favoriteTitles.has(song.title) ? '★' : '☆'}</button>
-                <button class="add-setlist-btn ${setlist.includes(song) ? 'in-setlist' : ''}" title="${setlist.includes(song) ? '从选曲移除' : '加入选曲'}">
+                <button class="favorite-btn ${favoriteTitles.has(song.title) ? 'active' : ''}" aria-label="${favoriteTitles.has(song.title) ? t('unfavorite') : t('favorite')} ${esc(song.title)}" title="${favoriteTitles.has(song.title) ? t('unfavorite') : t('favorite')}">${favoriteTitles.has(song.title) ? '★' : '☆'}</button>
+                <button class="add-setlist-btn ${setlist.includes(song) ? 'in-setlist' : ''}" title="${setlist.includes(song) ? t('removeFromSetlist') : t('addToSetlist')}">
                   ${setlist.includes(song) ? '−' : '+'}
                 </button>
               </div>
@@ -567,8 +683,8 @@ function updateLibraryModeButtons() {
   });
   const favoritesBtn = document.querySelector('[data-library-mode="favorites"]');
   const recentBtn = document.querySelector('[data-library-mode="recent"]');
-  if (favoritesBtn) favoritesBtn.textContent = `☆ 收藏 ${favoriteTitles.size}`;
-  if (recentBtn) recentBtn.textContent = `最近查看 ${recentTitles.length}`;
+  if (favoritesBtn) favoritesBtn.textContent = `☆ ${t('favorites')} ${favoriteTitles.size}`;
+  if (recentBtn) recentBtn.textContent = `${t('recent')} ${recentTitles.length}`;
 }
 
 function toggleFavorite(song) {
@@ -590,7 +706,7 @@ function updateModalFavoriteBtn() {
   const btn = document.getElementById('modal-favorite-btn');
   if (!btn || !currentSong) return;
   const favorite = favoriteTitles.has(currentSong.title);
-  btn.textContent = favorite ? '★ 已收藏' : '☆ 收藏';
+  btn.textContent = favorite ? `★ ${t('favorited')}` : `☆ ${t('favorite')}`;
   btn.classList.toggle('active', favorite);
 }
 
@@ -605,25 +721,29 @@ function handleDirectLink() {
 
 // ---- Tag Reference ----
 // Glossary of every controlled tag, grouped by sheet category.
-function setupTagReference() {
-  const btn     = document.getElementById('tag-ref-btn');
-  const overlay = document.getElementById('tag-reference-overlay');
-  const closeBtn = document.getElementById('tag-reference-close');
-  const panel   = document.getElementById('tag-reference');
+function renderTagReference() {
+  const panel = document.getElementById('tag-reference');
   const categoryIds = { 类型: 'type', 主题: 'theme', 聚会环节: 'segment', 节期场合: 'observance' };
-  const groups = Object.entries(CONFIG.TAGS || {}).map(([label, defs]) => {
+  panel.innerHTML = Object.entries(CONFIG.TAGS || {}).map(([label, defs]) => {
     const cat = categoryIds[label];
     const counts = cat ? getTagCounts(cat) : new Map();
     const items = Object.entries(defs).map(([tag, meaning]) => {
       const count = counts.get(tag) || 0;
       return `<button type="button" class="ref-item" data-ref-cat="${cat || ''}" data-ref-tag="${esc(tag)}" ${count ? '' : 'disabled'}>
-        <span class="ref-term">${esc(tag)} <span class="ref-count">${count}首</span></span>
-        <span class="ref-desc">${esc(meaning)}</span>
+        <span class="ref-term">${esc(tagLabel(tag))} <span class="ref-count">${t('songCount', count)}</span></span>
+        <span class="ref-desc">${esc(tagMeaning(tag, meaning))}</span>
       </button>`;
     }).join('');
-    return `<section class="ref-group"><h3 class="ref-title">${esc(label)}</h3><div class="ref-items">${items}</div></section>`;
+    return `<section class="ref-group"><h3 class="ref-title">${esc(categoryLabel(label))}</h3><div class="ref-items">${items}</div></section>`;
   }).join('');
-  panel.innerHTML = groups;
+}
+
+function setupTagReference() {
+  const btn     = document.getElementById('tag-ref-btn');
+  const overlay = document.getElementById('tag-reference-overlay');
+  const closeBtn = document.getElementById('tag-reference-close');
+  const panel   = document.getElementById('tag-reference');
+  renderTagReference();
 
   const open = () => {
     overlay.style.display = 'flex';
@@ -636,21 +756,22 @@ function setupTagReference() {
     btn.focus();
   };
 
-  panel.querySelectorAll('.ref-item:not(:disabled)').forEach(item => {
-    item.addEventListener('click', () => {
-      const cat = item.dataset.refCat;
-      const tag = item.dataset.refTag;
-      if (!activeFilters[cat]?.has(tag)) {
-        activeFilters[cat].add(tag);
-        const filterBtn = [...document.querySelectorAll('.tag-btn')]
-          .find(candidate => candidate.dataset.filterCat === cat && candidate.dataset.filterTag === tag);
-        filterBtn?.classList.add('active');
-        updateClearButton();
-        currentPage = 1;
-        renderSongs();
-      }
-      close();
-    });
+  // Delegated, so the panel can be re-rendered (e.g. on language change) without rebinding.
+  panel.addEventListener('click', e => {
+    const item = e.target.closest('.ref-item');
+    if (!item || item.disabled) return;
+    const cat = item.dataset.refCat;
+    const tag = item.dataset.refTag;
+    if (!activeFilters[cat]?.has(tag)) {
+      activeFilters[cat].add(tag);
+      const filterBtn = [...document.querySelectorAll('.tag-btn')]
+        .find(candidate => candidate.dataset.filterCat === cat && candidate.dataset.filterTag === tag);
+      filterBtn?.classList.add('active');
+      updateClearButton();
+      currentPage = 1;
+      renderSongs();
+    }
+    close();
   });
 
   btn.addEventListener('click', open);
@@ -670,7 +791,7 @@ function toggleSetlist(song) {
 
 function updateSetlistBtn() {
   const btn = document.getElementById('setlist-fab');
-  btn.textContent = `选曲 (${setlist.length})`;
+  btn.textContent = `${t('setlist')} (${setlist.length})`;
   btn.style.display = 'inline-block';
 }
 
@@ -679,7 +800,7 @@ function updateModalSetlistBtn() {
   const btn = document.getElementById('modal-setlist-btn');
   if (!currentSong) return;
   const inSetlist = setlist.includes(currentSong);
-  btn.textContent = inSetlist ? '从选曲移除' : '加入选曲';
+  btn.textContent = inSetlist ? t('removeFromSetlist') : t('addToSetlist');
   btn.classList.toggle('in-setlist', inSetlist);
 }
 
@@ -687,7 +808,7 @@ function renderSetlistPanel() {
   const panel = document.getElementById('setlist-panel');
   const body  = document.getElementById('setlist-body');
   if (!setlist.length) {
-    body.innerHTML = '<p class="setlist-empty">尚未选择诗歌</p>';
+    body.innerHTML = `<p class="setlist-empty">${t('setlistEmpty')}</p>`;
     document.getElementById('setlist-download').style.display = 'none';
     document.getElementById('setlist-clear').style.display = 'none';
     return;
@@ -700,9 +821,9 @@ function renderSetlistPanel() {
     item.className = 'setlist-item';
     item.dataset.index = i;
     item.innerHTML = `
-      <span class="drag-handle" aria-label="拖动排序">⠿</span>
+      <span class="drag-handle" aria-label="${t('dragToReorder')}">⠿</span>
       <span class="setlist-item-title">${esc(song.title)}</span>
-      <button class="setlist-remove" data-index="${i}" aria-label="移除">×</button>
+      <button class="setlist-remove" data-index="${i}" aria-label="${t('remove')}">×</button>
     `;
     // Reorder via Pointer Events (works with touch on iOS/iPadOS, where the
     // HTML5 drag-and-drop API never fires) as well as mouse and pen.
@@ -783,7 +904,7 @@ function clearSetlist() {
 
 async function downloadSetlistPDF() {
   const btn = document.getElementById('setlist-download');
-  btn.textContent = '合并中…';
+  btn.textContent = t('merging');
   btn.disabled = true;
   try {
     const { PDFDocument } = await loadPdfLib();
@@ -802,7 +923,7 @@ async function downloadSetlistPDF() {
     a.click();
     URL.revokeObjectURL(a.href);
   } finally {
-    btn.textContent = '下载合并PDF';
+    btn.textContent = t('downloadMerged');
     btn.disabled = false;
   }
 }
@@ -812,7 +933,7 @@ function setlistFileName() {
   const d = new Date();
   const pad = n => String(n).padStart(2, '0');
   const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  return `诗歌-${date}-${setlist.length}首.pdf`;
+  return t('setlistFile', date, setlist.length);
 }
 
 // ---- Modal ----
@@ -924,7 +1045,7 @@ const PDF_COLUMN_MAX = 780; // cap the reading column so the score isn't absurdl
 async function renderPdf(url) {
   const token = ++pdfRenderToken;
   const container = document.getElementById('pdf-pages');
-  container.innerHTML = '<div class="pdf-loading">乐谱加载中…</div>';
+  container.innerHTML = `<div class="pdf-loading">${t('pdfLoading')}</div>`;
   pdfZoom = 1;
   pdfFitPage = false;
   updateZoomLabel();
@@ -937,7 +1058,7 @@ async function renderPdf(url) {
   } catch (e) {
     if (token !== pdfRenderToken) return;
     console.error('PDF render failed:', e);
-    container.innerHTML = '<div class="pdf-loading">乐谱加载失败，请尝试下载。</div>';
+    container.innerHTML = `<div class="pdf-loading">${t('pdfError')}</div>`;
   }
 }
 
@@ -988,7 +1109,7 @@ function toggleFitPage() {
 
 function updateZoomLabel() {
   const el = document.getElementById('pdf-zoom-label');
-  if (el) el.textContent = pdfFitPage ? '整页' : (pdfZoom === 1 ? '适合宽度' : Math.round(pdfZoom * 100) + '%');
+  if (el) el.textContent = pdfFitPage ? t('fitPage') : (pdfZoom === 1 ? t('fitWidth') : Math.round(pdfZoom * 100) + '%');
 }
 
 function closeModal() {

@@ -37,8 +37,26 @@ body {
 
 /* ---- Header ---- */
 .site-header { background: var(--primary); color: white; padding: 2rem 1.5rem; text-align: center; position: relative; }
-.theme-switch {
+.header-controls {
   position: absolute; top: 1.15rem; right: 1rem;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.lang-switch {
+  display: inline-flex; align-items: center; height: 1.8rem; padding: 0 0.2rem; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.18);
+  cursor: pointer; transition: background 0.15s; font-family: inherit;
+}
+.lang-switch:hover { background: rgba(255,255,255,0.28); }
+.lang-switch-opt {
+  padding: 0 0.5rem; height: 1.35rem; line-height: 1.35rem; border-radius: 999px;
+  font-size: 0.75rem; font-weight: 600; color: #fff; opacity: 0.75; transition: background 0.2s, color 0.2s, opacity 0.2s;
+}
+:root[data-lang="zh"] .lang-switch-zh,
+:root[data-lang="en"] .lang-switch-en { background: #fff; color: var(--primary); opacity: 1; }
+:root[data-theme="dark"][data-lang="zh"] .lang-switch-zh,
+:root[data-theme="dark"][data-lang="en"] .lang-switch-en { color: #141b2b; }
+.theme-switch {
+  position: relative; flex-shrink: 0;
   width: 3.4rem; height: 1.8rem; padding: 0; border-radius: 999px;
   border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.18);
   cursor: pointer; transition: background 0.15s;
@@ -432,6 +450,8 @@ body {
   writing-mode: vertical-rl; text-orientation: upright;
   font-size: 0.82rem; font-weight: 600; letter-spacing: 0.05em; line-height: 1.4;
 }
+/* Latin text reads better rotated than stacked letter-by-letter. */
+:root[data-lang="en"] .filter-handle-label { text-orientation: mixed; letter-spacing: 0.08em; }
 .filter-drawer.collapsed .filter-handle-arrow { transform: rotate(180deg); }
 .filter-handle-badge {
   position: absolute; top: -0.35rem; right: -0.35rem;

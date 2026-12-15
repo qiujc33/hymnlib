@@ -66,4 +66,55 @@ const CONFIG = {
       '安息礼拜': '安息礼拜、哀伤、复活盼望与安葬',
     },
   },
+
+  // ---------------------------------------------------------------
+  // ENGLISH LABELS — shown when the site's language toggle is set to EN.
+  // Sheet data stays Chinese; these only change how tags and headings display.
+  // Every tag in TAGS should have an entry here (missing ones fall back to Chinese).
+  // ---------------------------------------------------------------
+  CATEGORY_EN: { 类型: 'Type', 主题: 'Theme', 聚会环节: 'Service Role', 节期场合: 'Season & Occasion', 调: 'Key' },
+  TAGS_EN: {
+    // 类型
+    '传统圣诗': ['Traditional Hymn', 'Historic hymn tradition, usually stanza-based and sung to a set hymn tune'],
+    '现代敬拜': ['Contemporary Worship', 'Modern congregational worship songs, usually verse / chorus / bridge'],
+    // 主题
+    '神的属性': ["God's Character", "God's holiness, glory, sovereignty, love, faithfulness and worthiness"],
+    '创造护理': ['Creation & Providence', "God's creation, provision, protection and governance"],
+    '救恩恩典': ['Salvation & Grace', 'Grace, forgiveness, redemption, reconciliation and new life'],
+    '十架受难': ['The Cross', "Christ's passion, the cross, his blood and sacrifice"],
+    '复活得胜': ['Resurrection & Victory', "Christ's resurrection and victory over sin and death"],
+    '圣灵':     ['Holy Spirit', "The Spirit's person, presence, guidance, fruit and work"],
+    '神的话语': ["God's Word", "Scripture, God's revelation, hearing and obeying the truth"],
+    '祷告亲近': ['Prayer & Intimacy', 'Seeking, petition, intercession, waiting and communion with God'],
+    '认罪更新': ['Confession & Renewal', 'Confession, repentance, cleansing and renewal of life'],
+    '感恩':     ['Thanksgiving', "Giving thanks and remembering God's grace and deeds"],
+    '信靠顺服': ['Trust & Obedience', 'Relying on, surrendering to, obeying and resting in God'],
+    '盼望安慰': ['Hope & Comfort', "Comfort in trials, perseverance and hope in God's promises"],
+    '委身门徒': ['Commitment & Discipleship', 'Consecration, following Christ, holiness, service and discipleship'],
+    '教会合一': ['Church & Unity', "Christ's body, fellowship, mutual love and unity"],
+    '宣教福音': ['Mission & Evangelism', 'Witness, evangelism, sending, the nations and proclaiming Christ'],
+    '再临永恒': ['Second Coming & Eternity', "Christ's return, resurrection, judgment, heaven and eternity"],
+    // 聚会环节
+    '宣召开场': ['Call to Worship', 'Gathers the congregation, declares why we meet and opens the service'],
+    '欢庆赞美': ['Celebration & Praise', 'Leads the congregation in joyful, declarative, thankful praise'],
+    '尊崇敬拜': ['Adoration', 'Sustained Godward focus: reverence, intimacy, prayer or surrender'],
+    '安静祷告': ['Quiet Prayer', 'Suits meditation, confession, petition, intercession, waiting or quiet intimacy'],
+    '证道回应': ['Sermon Response', 'Leads repentance, trust, obedience or commitment after the message'],
+    '奉献':     ['Offering', 'Suits the offering: gratitude, stewardship, giving life and resources'],
+    '圣餐':     ['Communion', "Suits the Lord's Supper: remembering Christ and responding to the covenant"],
+    '差遣':     ['Sending', 'Suits the close of a service, sending people into witness, service and discipleship'],
+    // 节期场合
+    '将临期':   ['Advent', "Waiting for Christ's coming and preparing to receive him"],
+    '圣诞节':   ['Christmas', "Christ's birth and incarnation"],
+    '主显节':   ['Epiphany', 'Christ revealed to the nations'],
+    '大斋期':   ['Lent', "Repentance, self-examination and preparation for Christ's passion and resurrection"],
+    '棕枝主日': ['Palm Sunday', "Christ's entry into Jerusalem on the way to the cross"],
+    '受难日':   ['Good Friday', "Remembering Christ's crucifixion and death"],
+    '复活节':   ['Easter', "Celebrating Christ's resurrection"],
+    '升天日':   ['Ascension', "Christ's ascension and heavenly reign"],
+    '圣灵降临节': ['Pentecost', 'The coming of the Spirit, founding and equipping the church'],
+    '三一主日': ['Trinity Sunday', 'Explicit praise of Father, Son and Holy Spirit'],
+    '洗礼':     ['Baptism', 'Baptism, new life and profession of faith'],
+    '安息礼拜': ['Funeral / Memorial', 'Funeral and memorial services, grief, resurrection hope and committal'],
+  },
 };

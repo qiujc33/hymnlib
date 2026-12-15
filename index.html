@@ -11,6 +11,10 @@
       var theme = 'light';
       try { theme = localStorage.getItem('theme') || 'light'; } catch (e) {}
       document.documentElement.dataset.theme = theme;
+      var lang = 'zh';
+      try { lang = localStorage.getItem('lang') === 'en' ? 'en' : 'zh'; } catch (e) {}
+      document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+      document.documentElement.dataset.lang = lang;
     })();
   </script>
   <link rel="stylesheet" href="styles.css">
@@ -18,13 +22,19 @@
 <body>
 
   <header class="site-header">
+    <div class="header-controls">
+      <button id="lang-toggle" class="lang-switch" role="switch" aria-checked="false" aria-label="Switch to English" title="English">
+        <span class="lang-switch-opt lang-switch-zh">中</span>
+        <span class="lang-switch-opt lang-switch-en">EN</span>
+      </button>
     <button id="theme-toggle" class="theme-switch" role="switch" aria-checked="false" aria-label="切换深色模式" title="深色模式">
       <span class="theme-switch-icon theme-switch-sun">☀</span>
       <span class="theme-switch-icon theme-switch-moon">☾</span>
       <span class="theme-switch-knob"></span>
     </button>
-    <h1>敬拜诗歌库</h1>
-    <p>诗歌乐谱资源</p>
+    </div>
+    <h1 data-i18n="siteTitle">敬拜诗歌库</h1>
+    <p data-i18n="siteSubtitle">诗歌乐谱资源</p>
   </header>
 
   <div class="layout">
@@ -33,19 +43,19 @@
   <aside id="filter-drawer" class="filter-drawer">
     <div class="filter-drawer-inner">
       <div class="filter-drawer-header">
-        <h3>筛选</h3>
+        <h3 data-i18n="filters">筛选</h3>
       </div>
       <div class="filter-drawer-body">
         <div class="filters-header">
-          <button id="tag-ref-btn" class="btn-text">标签参考</button>
-          <button id="clear-filters-btn" class="btn-clear" disabled>清除筛选</button>
+          <button id="tag-ref-btn" class="btn-text" data-i18n="tagReference">标签参考</button>
+          <button id="clear-filters-btn" class="btn-clear" disabled data-i18n="clearFilters">清除筛选</button>
         </div>
         <section class="filters-section" id="filters-section"></section>
       </div>
     </div>
-    <button id="filter-toggle" class="filter-handle" aria-label="展开或收起筛选" aria-controls="filter-drawer">
+    <button id="filter-toggle" class="filter-handle" aria-label="展开或收起筛选" data-i18n-aria="toggleFilters" aria-controls="filter-drawer">
       <span class="filter-handle-arrow">‹</span>
-      <span class="filter-handle-label">筛选</span>
+      <span class="filter-handle-label" data-i18n="filters">筛选</span>
       <span id="filter-active-count" class="filter-handle-badge" style="display:none"></span>
     </button>
   </aside>
@@ -54,13 +64,13 @@
   <main class="main-content">
 
     <div class="search-row">
-      <input type="text" id="search-input" class="search-input" placeholder="搜索诗歌名称（支持拼音，如 yesu / ys）…">
+      <input type="text" id="search-input" class="search-input" placeholder="搜索诗歌名称（支持拼音，如 yesu / ys）…" data-i18n-placeholder="searchPlaceholder">
     </div>
 
     <div class="controls-row">
       <div class="controls-left">
-        <div class="library-modes" role="group" aria-label="快速查看">
-          <button class="library-mode-btn active" data-library-mode="all">全部</button>
+        <div class="library-modes" role="group" aria-label="快速查看" data-i18n-aria="quickView">
+          <button class="library-mode-btn active" data-library-mode="all" data-i18n="all">全部</button>
           <button class="library-mode-btn" data-library-mode="favorites">☆ 收藏 0</button>
           <button class="library-mode-btn" data-library-mode="recent">最近查看 0</button>
         </div>
@@ -69,20 +79,18 @@
       <div class="controls-right">
         <button id="setlist-fab" class="setlist-btn" style="display:none">选曲 (0)</button>
         <div class="view-toggle">
-          <button id="view-grid-btn" class="view-btn active" title="卡片视图">▦</button>
-          <button id="view-list-btn" class="view-btn" title="列表视图">☰</button>
+          <button id="view-grid-btn" class="view-btn active" title="卡片视图" data-i18n-title="gridView">▦</button>
+          <button id="view-list-btn" class="view-btn" title="列表视图" data-i18n-title="listView">☰</button>
         </div>
       </div>
     </div>
 
     <div id="song-grid" class="song-grid" style="display:none"></div>
     <div id="song-list" class="song-list" style="display:none"></div>
-    <nav id="pagination" class="pagination" style="display:none" aria-label="分页"></nav>
+    <nav id="pagination" class="pagination" style="display:none" aria-label="分页" data-i18n-aria="pagination"></nav>
 
-    <div id="loading-state" class="state-message">正在加载诗歌库…</div>
-    <div id="error-state" class="state-message state-error" style="display:none">
-      加载失败，请检查网络连接或联系管理员。
-    </div>
+    <div id="loading-state" class="state-message" data-i18n="loading">正在加载诗歌库…</div>
+    <div id="error-state" class="state-message state-error" style="display:none" data-i18n="loadError">加载失败，请检查网络连接或联系管理员。</div>
     <div id="setup-state" class="state-message state-setup" style="display:none">
       <strong>尚未配置数据源。</strong><br><br>
       请在 <code>config.js</code> 中填入 Google 表格 CSV 链接。
@@ -97,10 +105,10 @@
     <section class="tag-reference-dialog" role="dialog" aria-modal="true" aria-labelledby="tag-reference-title">
       <div class="tag-reference-header">
         <div>
-          <h2 id="tag-reference-title">标签参考</h2>
-          <p>统一选歌标签的定义与使用范围</p>
+          <h2 id="tag-reference-title" data-i18n="tagReference">标签参考</h2>
+          <p data-i18n="tagReferenceDesc">统一选歌标签的定义与使用范围</p>
         </div>
-        <button id="tag-reference-close" class="modal-close-btn" aria-label="关闭标签参考">✕</button>
+        <button id="tag-reference-close" class="modal-close-btn" aria-label="关闭标签参考" data-i18n-aria="closeTagReference">✕</button>
       </div>
       <div id="tag-reference" class="tag-reference"></div>
     </section>
@@ -115,16 +123,16 @@
           <p id="modal-title-en" class="modal-subtitle"></p>
         </div>
         <div id="pdf-controls" class="pdf-controls" style="display:none">
-          <button id="pdf-zoom-out" class="pdf-ctrl-btn" aria-label="缩小">−</button>
+          <button id="pdf-zoom-out" class="pdf-ctrl-btn" aria-label="缩小" data-i18n-aria="zoomOut">−</button>
           <span id="pdf-zoom-label" class="pdf-zoom-label">适合宽度</span>
-          <button id="pdf-zoom-in" class="pdf-ctrl-btn" aria-label="放大">+</button>
-          <button id="pdf-fit" class="pdf-ctrl-btn" title="整页 / 适合宽度">⤢</button>
+          <button id="pdf-zoom-in" class="pdf-ctrl-btn" aria-label="放大" data-i18n-aria="zoomIn">+</button>
+          <button id="pdf-fit" class="pdf-ctrl-btn" title="整页 / 适合宽度" data-i18n-title="fitToggle">⤢</button>
         </div>
-        <button id="modal-close" class="modal-close-btn" aria-label="关闭">✕</button>
+        <button id="modal-close" class="modal-close-btn" aria-label="关闭" data-i18n-aria="close">✕</button>
       </div>
       <div class="modal-viewer">
-        <div id="pdf-pages" class="pdf-pages" aria-label="乐谱预览"></div>
-        <div id="no-pdf-msg" class="no-pdf-msg" style="display:none">此诗歌暂无乐谱文件。</div>
+        <div id="pdf-pages" class="pdf-pages" aria-label="乐谱预览" data-i18n-aria="scorePreview"></div>
+        <div id="no-pdf-msg" class="no-pdf-msg" style="display:none" data-i18n="noPdf">此诗歌暂无乐谱文件。</div>
       </div>
       <div class="modal-footer">
         <div class="modal-meta">
@@ -135,7 +143,7 @@
         <div class="modal-actions">
           <button id="modal-favorite-btn" class="btn-favorite-toggle">☆ 收藏</button>
           <button id="modal-setlist-btn" class="btn-setlist-toggle">加入选曲</button>
-          <a id="download-btn" href="#" class="btn-download" download>下载乐谱</a>
+          <a id="download-btn" href="#" class="btn-download" download data-i18n="downloadScore">下载乐谱</a>
         </div>
       </div>
     </div>
@@ -146,17 +154,17 @@
   <!-- Setlist Panel -->
   <div id="setlist-panel" class="setlist-panel">
     <div class="setlist-header">
-      <h3>诗歌顺序</h3>
+      <h3 data-i18n="setlistTitle">诗歌顺序</h3>
       <div class="setlist-header-actions">
-        <button id="setlist-clear" class="btn-text" style="display:none">清空</button>
-        <button id="setlist-panel-close" class="modal-close-btn" aria-label="关闭">✕</button>
+        <button id="setlist-clear" class="btn-text" style="display:none" data-i18n="clear">清空</button>
+        <button id="setlist-panel-close" class="modal-close-btn" aria-label="关闭" data-i18n-aria="close">✕</button>
       </div>
     </div>
     <div id="setlist-body" class="setlist-body">
-      <p class="setlist-empty">尚未选择诗歌</p>
+      <p class="setlist-empty" data-i18n="setlistEmpty">尚未选择诗歌</p>
     </div>
     <div class="setlist-footer">
-      <button id="setlist-download" class="btn-download" style="display:none">下载合并PDF</button>
+      <button id="setlist-download" class="btn-download" style="display:none" data-i18n="downloadMerged">下载合并PDF</button>
     </div>
   </div>
   <div id="setlist-overlay" class="setlist-overlay"></div>
